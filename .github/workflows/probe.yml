@@ -9,12 +9,19 @@ permissions:
 jobs:
   probe:
     runs-on: windows-latest
-    timeout-minutes: 30
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
 
+      - name: Heartbeat
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force probe-out | Out-Null
+          "started $(Get-Date -Format o) run ${{ github.run_number }}" | Out-File probe-out\started.txt
+
       - name: Start Windows audio services
         shell: pwsh
+        continue-on-error: true
         run: |
           foreach ($svc in @("AudioEndpointBuilder", "Audiosrv")) {
             Set-Service -Name $svc -StartupType Automatic
@@ -24,21 +31,27 @@ jobs:
 
       - name: Install VB-CABLE virtual audio device
         shell: pwsh
+        timeout-minutes: 8
+        continue-on-error: true
         run: |
-          choco install vb-cable -y --no-progress
+          choco install vb-cable -y --no-progress 2>&1 | Tee-Object probe-out\choco-vbcable.txt
           if ($LASTEXITCODE -ne 0) {
             Write-Host "Retrying with --ignore-checksums"
-            choco install vb-cable -y --no-progress --ignore-checksums
+            choco install vb-cable -y --no-progress --ignore-checksums 2>&1 | Tee-Object -Append probe-out\choco-vbcable.txt
           }
-          Restart-Service Audiosrv -Force
+          Restart-Service Audiosrv -Force -ErrorAction SilentlyContinue
           Start-Sleep -Seconds 5
 
       - name: Install ffmpeg
         shell: pwsh
+        timeout-minutes: 5
+        continue-on-error: true
         run: choco install ffmpeg -y --no-progress
 
       - name: Download and install CW Skimmer
         shell: pwsh
+        timeout-minutes: 5
+        continue-on-error: true
         run: |
           Invoke-WebRequest -Uri "http://dxatlas.com/CwSkimmer/Files/CwSkimmer.zip" -OutFile skimmer.zip
           Expand-Archive skimmer.zip -DestinationPath skimmer-pkg -Force
@@ -48,14 +61,16 @@ jobs:
 
       - name: List audio devices
         shell: pwsh
+        continue-on-error: true
         run: |
-          New-Item -ItemType Directory -Force probe-out | Out-Null
           ffmpeg -list_devices true -f dshow -i dummy 2>&1 | Out-String | Tee-Object probe-out\devices-ffmpeg.txt
           Get-PnpDevice -Class AudioEndpoint -ErrorAction SilentlyContinue | Format-Table Status, FriendlyName | Out-String | Tee-Object probe-out\devices-pnp.txt
           Get-CimInstance Win32_SoundDevice | Format-Table Name, Status | Out-String | Tee-Object probe-out\devices-wmi.txt
 
       - name: Launch Skimmer once (generate INI)
         shell: pwsh
+        timeout-minutes: 3
+        continue-on-error: true
         run: |
           $p = Start-Process -FilePath "C:\CwSkimmer\CwSkimmer.exe" -ArgumentList "autostart" -PassThru
           Start-Sleep -Seconds 30
@@ -67,6 +82,7 @@ jobs:
 
       - name: Collect INI, registry, appdata
         shell: pwsh
+        continue-on-error: true
         run: |
           $roots = @("C:\CwSkimmer", "$env:APPDATA\Afreet", "$env:LOCALAPPDATA\Afreet", "$env:LOCALAPPDATA\VirtualStore")
           foreach ($r in $roots) {
@@ -82,16 +98,23 @@ jobs:
           Get-ChildItem -Recurse probe-out | Select-Object FullName, Length
 
       - name: Upload probe artifacts
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: probe-out
           path: probe-out
 
       - name: Commit probe results
+        if: always()
         shell: pwsh
         run: |
           git config user.name "cwskimmer-probe"
           git config user.email "probe@users.noreply.github.com"
           git add probe-out
-          git commit -m "probe results run ${{ github.run_number }}"
-          git push
+          git diff --cached --quiet
+          if ($LASTEXITCODE -ne 0) {
+            git commit -m "probe results run ${{ github.run_number }}"
+            git push
+          } else {
+            Write-Host "nothing to commit"
+          }
