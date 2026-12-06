@@ -33,4 +33,4 @@ C:\ProgramData\chocolatey\lib\vb-cable\tools
 
 Chocolatey installed 2/2 packages. 
  See the log for details (C:\ProgramData\chocolatey\logs\chocolatey.log).
-running C:\ProgramData\chocolatey\lib\vb-cable\tools\VBCABLE_Setup_x64.exe -i
+running C:\ProgramData\chocolatey\lib\vb-cable\tools\VBCABLE_Setup_x64.exe -i -h

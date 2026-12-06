@@ -1,0 +1,10 @@
+C:\Users\runneradmin\AppData\Roaming\Afreet\Products
+C:\Users\runneradmin\AppData\Roaming\Afreet\Reference
+C:\Users\runneradmin\AppData\Roaming\Afreet\UserData
+C:\Users\runneradmin\AppData\Roaming\Afreet\Products\CwSkimmer
+C:\Users\runneradmin\AppData\Roaming\Afreet\Products\OmniRig
+C:\Users\runneradmin\AppData\Roaming\Afreet\Products\CwSkimmer\Error(2.1.0.410).log
+C:\Users\runneradmin\AppData\Roaming\Afreet\Reference\BandPlan.ini
+C:\Users\runneradmin\AppData\Roaming\Afreet\Reference\MASTER.DTA
+C:\Users\runneradmin\AppData\Roaming\Afreet\Reference\Patt3Ch.lst
+C:\Users\runneradmin\AppData\Roaming\Afreet\Reference\PortPref.lst

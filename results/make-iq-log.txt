@@ -1,0 +1,7 @@
+convert step started
+no wav matched kc98
+no wav matched kc99
+no wav matched w5foc2012
+no wav matched w5foc2013
+no wav matched p40eB
+

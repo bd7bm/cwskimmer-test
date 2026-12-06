@@ -1,0 +1,3 @@
+C:\Users\runneradmin\AppData\Roaming\Afreet\Reference\BandPlan.ini
+C:\Users\runneradmin\AppData\Roaming\Mozilla\Firefox\Background Tasks Profiles\t4poqp8w.MozillaBackgroundTask-308046B0AF4A39CB-defaultagent\compatibility.ini
+C:\Users\runneradmin\AppData\Roaming\Mozilla\Firefox\profiles.ini

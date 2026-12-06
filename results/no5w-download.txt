@@ -1,0 +1,10 @@
+  % Total    % Received % Xferd  Average Speed  Time    Time    Time   Current
+                                 Dload  Upload  Total   Spent   Left   Speed
+
+  0      0   0      0   0      0      0      0                              0
+ 19 152.1M  19 29.85M   0      0 18.71M      0   00:08   00:01   00:07 28.60M
+ 76 152.1M  76 115.8M   0      0 44.61M      0   00:03   00:02   00:01 56.63M
+100 152.1M 100 152.1M   0      0 50.04M      0   00:03   00:03         56.63M
+100 152.1M 100 152.1M   0      0 50.04M      0   00:03   00:03         56.63M
+100 152.1M 100 152.1M   0      0 50.04M      0   00:03   00:03         56.63M
+zip size: 159514655

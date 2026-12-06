@@ -2,3 +2,7 @@ INI candidates: 0
 ERROR: The system was unable to find the specified registry key or value.
 
 NO INI FOUND - cannot patch
+INI candidates: 0
+ERROR: The system was unable to find the specified registry key or value.
+
+NO INI FOUND - cannot patch
