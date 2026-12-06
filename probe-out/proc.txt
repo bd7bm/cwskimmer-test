@@ -1,0 +1,10 @@
+
+Id              : 8444
+ProcessName     : CwSkimmer
+MainWindowTitle : 
+
+Id              : 8576
+ProcessName     : CwSkimmer
+MainWindowTitle : CW Skimmer
+
+

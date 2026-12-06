@@ -1,0 +1,35 @@
+Chocolatey v2.7.5
+Installing the following packages:
+vb-cable
+By installing, you accept licenses for the packages.
+Downloading package from source 'https://community.chocolatey.org/api/v2/'
+
+autohotkey.install v2.0.33 [Approved]
+autohotkey.install package files install completed. Performing other installation steps.
+Installing autohotkey.install...
+autohotkey.install has been installed.
+AutoHotkey* installed to 'C:\Program Files\AutoHotkey'
+AutoHotkey* registered as AutoHotkey
+Installing autohotkey.install...
+autohotkey.install has been installed.
+0
+  autohotkey.install can be automatically uninstalled.
+ The install of autohotkey.install was successful.
+  Deployed to 'C:\Program Files\AutoHotkey'
+Downloading package from source 'https://community.chocolatey.org/api/v2/'
+
+vb-cable v43.0.0 [Approved]
+vb-cable package files install completed. Performing other installation steps.
+Downloading vb-cable 
+  from 'https://download.vb-audio.com/Download_CABLE/VBCABLE_Driver_Pack43.zip'
+
+Download of VBCABLE_Driver_Pack43.zip (1.09 MB) completed.
+Hashes match.
+Extracting C:\Users\runneradmin\AppData\Local\Temp\chocolatey\vb-cable\43.0.0\VBCABLE_Driver_Pack43.zip to C:\ProgramData\chocolatey\lib\vb-cable\tools...
+C:\ProgramData\chocolatey\lib\vb-cable\tools
+0
+ The install of vb-cable was successful.
+  Deployed to 'C:\ProgramData\chocolatey\lib\vb-cable\tools'
+
+Chocolatey installed 2/2 packages. 
+ See the log for details (C:\ProgramData\chocolatey\logs\chocolatey.log).
