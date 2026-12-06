@@ -1,0 +1,16 @@
+
+    Directory: C:\CwSkimmer
+
+Mode                 LastWriteTime         Length Name
+----                 -------------         ------ ----
+-a---           8/22/2018  8:50 PM         642426 CwSkimmer.chm
+-a---           8/22/2018  8:42 PM        2326528 CwSkimmer.exe
+-a---           1/30/2008  2:24 PM           2342 License.txt
+-a---           3/10/2008  7:05 PM          14435 QS1R_firmware.hex
+-a---            5/8/2008 10:19 AM         718569 QS1R_fpga0.rbf
+-a---            5/8/2008 10:19 AM         718569 QS1R_fpga1.rbf
+-a---            5/8/2008 10:19 AM         718569 QS1R_fpga2.rbf
+-a---           12/6/2026  8:37 PM           2073 unins000.dat
+-a---           12/6/2026  8:37 PM         725157 unins000.exe
+
+
