@@ -1,0 +1,26 @@
+#NoEnv
+SetTitleMatchMode, 2
+; Dismiss CW Skimmer first-run dialogs / settings wizard for up to 90 seconds
+endTime := A_TickCount + 90000
+Loop {
+    if (A_TickCount > endTime)
+        break
+    ; Generic OK / Next / Finish / Close buttons on any Skimmer-related window
+    WinGet, idList, List, ahk_exe CwSkimmer.exe
+    Loop, %idList% {
+        thisId := idList%A_Index%
+        WinGetTitle, title, ahk_id %thisId%
+        WinActivate, ahk_id %thisId%
+        ; Try common button captions in order
+        for i, cap in ["&OK","OK","&Next","Next","&Finish","Finish","&Close","Close","&Yes","Yes","&Apply","Apply"] {
+            ControlGet, hBtn, Hwnd,, %cap%, ahk_id %thisId%
+            if (hBtn) {
+                ControlClick, %cap%, ahk_id %thisId%
+                Sleep, 800
+                break
+            }
+        }
+    }
+    Sleep, 1000
+}
+ExitApp

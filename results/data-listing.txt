@@ -1,0 +1,16 @@
+
+Name                  Length
+----                  ------
+KC98Finl.wav         3935562
+KC99Finl.wav         4510267
+MASTER.SCP            359730
+p40eB.wav           10812030
+truth-kc98.txt           595
+truth-kc99.txt           527
+truth-p40eB.txt          106
+truth-w5foc2012.txt      582
+truth-w5foc2013.txt      578
+w5foc2012.wav        7033438
+w5foc2013.wav        6342796
+
+

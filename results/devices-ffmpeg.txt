@@ -8,7 +8,7 @@ ffmpeg version 9.1-essentials_build-www.gyan.dev Copyright (c) 2000-2026 the FFm
   libavfilter    12.  8.100 / 12.  8.100
   libswscale     10.  5.100 / 10.  5.100
   libswresample   7.  6.100 /  7.  6.100
-[in#0 @ 0000018eee199180] Could not enumerate video devices (or none found).
-[in#0 @ 0000018eee199180] Could not enumerate audio only devices (or none found).
+[in#0 @ 000001959b9894c0] Could not enumerate video devices (or none found).
+[in#0 @ 000001959b9894c0] Could not enumerate audio only devices (or none found).
 Error opening input file dummy.
 

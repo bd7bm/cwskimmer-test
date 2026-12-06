@@ -1,0 +1,8 @@
+
+    Directory: D:\a\cwskimmer-test\cwskimmer-test\results\skimmer-logs
+
+Mode                 LastWriteTime         Length Name
+----                 -------------         ------ ----
+-a---           12/6/2026 10:28 PM            810 Error(2.1.0.410).log
+
+

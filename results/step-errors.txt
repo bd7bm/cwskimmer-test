@@ -1,1 +1,2 @@
 
+set default device error: No playback AudioDevice found with the default role

@@ -8,3 +8,13 @@ skip kc99 (no iq wav)
 skip w5foc2012 (no iq wav)
 skip w5foc2013 (no iq wav)
 skip p40eB (no iq wav)
+=== kc98 duration 357s ===
+played via SoundPlayer
+=== kc99 duration 409s ===
+played via SoundPlayer
+=== w5foc2012 duration 319s ===
+played via SoundPlayer
+=== w5foc2013 duration 288s ===
+played via SoundPlayer
+=== p40eB duration 245s ===
+played via SoundPlayer

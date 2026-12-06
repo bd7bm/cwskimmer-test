@@ -1,7 +1,18 @@
 convert step started
-no wav matched kc98
-no wav matched kc99
-no wav matched w5foc2012
-no wav matched w5foc2013
-no wav matched p40eB
+data\p40eB.wav (11025Hz) -> iq\p40eB-iq.wav (48000Hz stereo I/Q, 11768112 frames)
+data\KC98Finl.wav (11025Hz) -> iq\kc98-iq.wav (48000Hz stereo I/Q, 17134229 frames)
+data\w5foc2012.wav (11025Hz) -> iq\w5foc2012-iq.wav (48000Hz stereo I/Q, 15310559 frames)
+data\w5foc2013.wav (11025Hz) -> iq\w5foc2013-iq.wav (48000Hz stereo I/Q, 13807099 frames)
+data\KC99Finl.wav (11025Hz) -> iq\kc99-iq.wav (48000Hz stereo I/Q, 19636346 frames)
+
+    Directory: D:\a\cwskimmer-test\cwskimmer-test\iq
+
+Mode                 LastWriteTime         Length Name
+----                 -------------         ------ ----
+-a---           12/6/2026 10:00 PM       68536960 kc98-iq.wav
+-a---           12/6/2026 10:01 PM       78545428 kc99-iq.wav
+-a---           12/6/2026 10:00 PM       47072492 p40eB-iq.wav
+-a---           12/6/2026 10:01 PM       61242280 w5foc2012-iq.wav
+-a---           12/6/2026 10:01 PM       55228440 w5foc2013-iq.wav
+
 
