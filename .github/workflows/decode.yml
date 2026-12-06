@@ -19,6 +19,7 @@ jobs:
           New-Item -ItemType Directory -Force results | Out-Null
           "started $(Get-Date -Format o) run ${{ github.run_number }}" | Out-File results\started.txt
           "" | Out-File results\step-errors.txt
+          Get-ChildItem data -ErrorAction SilentlyContinue | Select-Object Name, Length | Out-String | Tee-Object results\data-listing.txt
 
       - name: Start Windows audio services
         shell: pwsh
@@ -52,13 +53,15 @@ jobs:
             Start-Sleep -Seconds 10
           } catch { "vbcable step error: $_" | Tee-Object -Append results\step-errors.txt }
 
-      - name: Install ffmpeg + python deps
+      - name: Install ffmpeg + python deps + autohotkey
         shell: pwsh
         timeout-minutes: 10
         continue-on-error: true
         run: |
           choco install ffmpeg -y --no-progress
+          choco install autohotkey -y --no-progress
           python -m pip install --quiet numpy scipy
+          Get-Command ffplay -ErrorAction SilentlyContinue | Out-String | Tee-Object results\ffplay-check.txt
 
       - name: Enumerate audio devices
         shell: pwsh
@@ -68,6 +71,24 @@ jobs:
           Get-PnpDevice -Class AudioEndpoint -ErrorAction SilentlyContinue | Format-Table Status, FriendlyName | Out-String | Tee-Object results\devices-pnp.txt
           Get-CimInstance Win32_SoundDevice | Format-Table Name, Status | Out-String | Tee-Object results\devices-wmi.txt
           Get-PnpDevice -Class MEDIA -ErrorAction SilentlyContinue | Format-Table Status, FriendlyName | Out-String | Tee-Object results\devices-media.txt
+
+      - name: Set CABLE Input as default playback device
+        shell: pwsh
+        timeout-minutes: 5
+        continue-on-error: true
+        run: |
+          try {
+            Install-Module AudioDeviceCmdlets -Force -Scope CurrentUser -ErrorAction Stop
+            Get-AudioDevice -List | Out-String | Tee-Object results\audio-devices.txt
+            $dev = Get-AudioDevice -List | Where-Object { $_.Name -match "CABLE Input" } | Select-Object -First 1
+            if ($dev) {
+              Set-AudioDevice -ID $dev.ID
+              "default playback set to $($dev.Name)" | Tee-Object -Append results\audio-devices.txt
+            } else {
+              "CABLE Input playback device NOT FOUND" | Tee-Object -Append results\audio-devices.txt
+            }
+            Get-AudioDevice -Playback | Out-String | Tee-Object -Append results\audio-devices.txt
+          } catch { "set default device error: $_" | Tee-Object -Append results\step-errors.txt }
 
       - name: Download and install CW Skimmer
         shell: pwsh
@@ -81,19 +102,55 @@ jobs:
             Get-ChildItem C:\CwSkimmer | Out-String | Tee-Object results\skimmer-dir.txt
           } catch { "skimmer install error: $_" | Tee-Object -Append results\step-errors.txt }
 
-      - name: First run (longer, graceful close to write INI)
+      - name: Write AutoHotkey dialog dismisser
         shell: pwsh
-        timeout-minutes: 5
+        continue-on-error: true
+        run: |
+          @'
+          #NoEnv
+          SetTitleMatchMode, 2
+          ; Dismiss CW Skimmer first-run dialogs / settings wizard for up to 90 seconds
+          endTime := A_TickCount + 90000
+          Loop {
+              if (A_TickCount > endTime)
+                  break
+              ; Generic OK / Next / Finish / Close buttons on any Skimmer-related window
+              WinGet, idList, List, ahk_exe CwSkimmer.exe
+              Loop, %idList% {
+                  thisId := idList%A_Index%
+                  WinGetTitle, title, ahk_id %thisId%
+                  WinActivate, ahk_id %thisId%
+                  ; Try common button captions in order
+                  for i, cap in ["&OK","OK","&Next","Next","&Finish","Finish","&Close","Close","&Yes","Yes","&Apply","Apply"] {
+                      ControlGet, hBtn, Hwnd,, %cap%, ahk_id %thisId%
+                      if (hBtn) {
+                          ControlClick, %cap%, ahk_id %thisId%
+                          Sleep, 800
+                          break
+                      }
+                  }
+              }
+              Sleep, 1000
+          }
+          ExitApp
+          '@ | Out-File -Encoding ascii dismiss.ahk
+          Get-Content dismiss.ahk | Tee-Object results\ahk-script.txt
+
+      - name: First run (AHK dismisses dialogs, graceful close to write INI)
+        shell: pwsh
+        timeout-minutes: 6
         continue-on-error: true
         run: |
           try {
+            $ahk = Start-Process -FilePath "AutoHotkey.exe" -ArgumentList "dismiss.ahk" -PassThru -ErrorAction SilentlyContinue
             $p = Start-Process -FilePath "C:\CwSkimmer\CwSkimmer.exe" -ArgumentList "autostart" -WorkingDirectory "C:\CwSkimmer" -PassThru
-            Start-Sleep -Seconds 40
+            Start-Sleep -Seconds 45
             "window title: $($p.MainWindowTitle)" | Tee-Object results\first-run.txt
             try { $p.CloseMainWindow() | Out-Null } catch {}
             Start-Sleep -Seconds 20
             "exited after CloseMainWindow: $($p.HasExited)" | Tee-Object -Append results\first-run.txt
             if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue }
+            if ($ahk -and -not $ahk.HasExited) { Stop-Process -Id $ahk.Id -Force -ErrorAction SilentlyContinue }
             Start-Sleep -Seconds 3
             Get-ChildItem "$env:APPDATA\Afreet" -Recurse -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName } | Tee-Object results\afreet-tree.txt
             Get-ChildItem "$env:APPDATA" -Recurse -Include *.ini -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName } | Tee-Object results\all-ini.txt
@@ -105,38 +162,27 @@ jobs:
         run: |
           .\scripts\patch_ini.ps1 -ResultsDir results
 
-      - name: Download NO5W practice pack (curl, logged)
-        shell: pwsh
-        timeout-minutes: 10
-        continue-on-error: true
-        run: |
-          try {
-            curl.exe -L -o no5w.zip "https://www.no5w.com/Documents/PileUpPracticeInstallPkg2-0-0.zip" 2>&1 | Tee-Object results\no5w-download.txt
-            if (Test-Path no5w.zip) { "zip size: $((Get-Item no5w.zip).Length)" | Tee-Object -Append results\no5w-download.txt }
-            Expand-Archive no5w.zip -DestinationPath no5w -Force -ErrorAction Stop
-          } catch { "no5w download error: $_" | Tee-Object -Append results\step-errors.txt }
-          Get-ChildItem no5w -Recurse -Include *.wav -ErrorAction SilentlyContinue | Select-Object FullName, Length | Out-String | Tee-Object results\no5w-wavs.txt
-
-      - name: Convert WAVs to I/Q
+      - name: Convert repo WAVs to I/Q
         shell: pwsh
         timeout-minutes: 10
         continue-on-error: true
         run: |
           "convert step started" | Out-File results\make-iq-log.txt
           New-Item -ItemType Directory -Force iq | Out-Null
-          foreach ($tag in @("kc98","kc99","w5foc2012","w5foc2013","p40eB")) {
-            $w = Get-ChildItem no5w -Recurse -Include *.wav -ErrorAction SilentlyContinue | Where-Object { $_.Name -match $tag } | Select-Object -First 1
-            if ($w) {
-              python scripts\make_iq.py $w.FullName "iq\$tag-iq.wav" 2>&1 | Tee-Object -Append results\make-iq-log.txt
+          $map = @{ "kc98"="data\KC98Finl.wav"; "kc99"="data\KC99Finl.wav"; "w5foc2012"="data\w5foc2012.wav"; "w5foc2013"="data\w5foc2013.wav"; "p40eB"="data\p40eB.wav" }
+          foreach ($tag in $map.Keys) {
+            $w = $map[$tag]
+            if (Test-Path $w) {
+              python scripts\make_iq.py $w "iq\$tag-iq.wav" 2>&1 | Tee-Object -Append results\make-iq-log.txt
             } else {
-              "no wav matched $tag" | Tee-Object -Append results\make-iq-log.txt
+              "repo wav missing: $w" | Tee-Object -Append results\make-iq-log.txt
             }
           }
           Get-ChildItem iq -ErrorAction SilentlyContinue | Out-String | Tee-Object -Append results\make-iq-log.txt
 
-      - name: Decode each recording
+      - name: Decode each recording (WASAPI playback to default device)
         shell: pwsh
-        timeout-minutes: 30
+        timeout-minutes: 35
         continue-on-error: true
         run: |
           foreach ($tag in @("kc98","kc99","w5foc2012","w5foc2013","p40eB")) {
@@ -148,13 +194,35 @@ jobs:
             Start-Sleep -Seconds 10
             $harv = Start-Process -FilePath "python" -ArgumentList "scripts\harvest.py","results\spots-$tag.log","$($dur + 40)" -PassThru -NoNewWindow
             Start-Sleep -Seconds 5
-            ffmpeg -re -i $iq -f dshow audio="CABLE Input (VB-Audio Virtual Cable)" 2>&1 | Select-Object -Last 5 | Out-String | Tee-Object -Append results\decode-log.txt
+            # Play to default playback device (CABLE Input) via .NET SoundPlayer (WASAPI path)
+            try {
+              $player = New-Object System.Media.SoundPlayer (Resolve-Path $iq).Path
+              $player.PlaySync()
+              "played via SoundPlayer" | Tee-Object -Append results\decode-log.txt
+            } catch {
+              "SoundPlayer failed: $_ ; falling back to ffplay" | Tee-Object -Append results\decode-log.txt
+              ffplay -nodisp -autoexit -loglevel error $iq 2>&1 | Out-String | Tee-Object -Append results\decode-log.txt
+            }
             $harv.WaitForExit()
             try { $skim.CloseMainWindow() | Out-Null } catch {}
             Start-Sleep -Seconds 8
             if (-not $skim.HasExited) { Stop-Process -Id $skim.Id -Force -ErrorAction SilentlyContinue }
             Start-Sleep -Seconds 5
           }
+
+      - name: Collect Skimmer error logs
+        if: always()
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          New-Item -ItemType Directory -Force results\skimmer-logs | Out-Null
+          Get-ChildItem "$env:APPDATA\Afreet" -Recurse -Include *.log,*.txt -ErrorAction SilentlyContinue | ForEach-Object {
+            Copy-Item $_.FullName "results\skimmer-logs\$($_.Name)" -Force -ErrorAction SilentlyContinue
+          }
+          Get-ChildItem "C:\CwSkimmer" -Include *.log,*.txt -ErrorAction SilentlyContinue | ForEach-Object {
+            Copy-Item $_.FullName "results\skimmer-logs\$($_.Name)" -Force -ErrorAction SilentlyContinue
+          }
+          Get-ChildItem results\skimmer-logs | Out-String | Tee-Object results\skimmer-logs-list.txt
 
       - name: Score
         shell: pwsh
