@@ -1,0 +1,97 @@
+name: probe
+on:
+  push:
+    paths:
+      - ".github/workflows/probe.yml"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  probe:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Start Windows audio services
+        shell: pwsh
+        run: |
+          foreach ($svc in @("AudioEndpointBuilder", "Audiosrv")) {
+            Set-Service -Name $svc -StartupType Automatic
+            Start-Service -Name $svc -ErrorAction SilentlyContinue
+          }
+          Get-Service Audiosrv, AudioEndpointBuilder | Format-Table Name, Status
+
+      - name: Install VB-CABLE virtual audio device
+        shell: pwsh
+        run: |
+          choco install vb-cable -y --no-progress
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "Retrying with --ignore-checksums"
+            choco install vb-cable -y --no-progress --ignore-checksums
+          }
+          Restart-Service Audiosrv -Force
+          Start-Sleep -Seconds 5
+
+      - name: Install ffmpeg
+        shell: pwsh
+        run: choco install ffmpeg -y --no-progress
+
+      - name: Download and install CW Skimmer
+        shell: pwsh
+        run: |
+          Invoke-WebRequest -Uri "http://dxatlas.com/CwSkimmer/Files/CwSkimmer.zip" -OutFile skimmer.zip
+          Expand-Archive skimmer.zip -DestinationPath skimmer-pkg -Force
+          Get-ChildItem skimmer-pkg
+          Start-Process -FilePath "skimmer-pkg\Setup.exe" -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/DIR=C:\CwSkimmer" -Wait
+          Get-ChildItem C:\CwSkimmer
+
+      - name: List audio devices
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force probe-out | Out-Null
+          ffmpeg -list_devices true -f dshow -i dummy 2>&1 | Out-String | Tee-Object probe-out\devices-ffmpeg.txt
+          Get-PnpDevice -Class AudioEndpoint -ErrorAction SilentlyContinue | Format-Table Status, FriendlyName | Out-String | Tee-Object probe-out\devices-pnp.txt
+          Get-CimInstance Win32_SoundDevice | Format-Table Name, Status | Out-String | Tee-Object probe-out\devices-wmi.txt
+
+      - name: Launch Skimmer once (generate INI)
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath "C:\CwSkimmer\CwSkimmer.exe" -ArgumentList "autostart" -PassThru
+          Start-Sleep -Seconds 30
+          Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.ProcessName -match "CwSkimmer" } | Select-Object Id, ProcessName, MainWindowTitle | Format-List | Out-String | Tee-Object probe-out\proc.txt
+          try { $p.CloseMainWindow() | Out-Null } catch {}
+          Start-Sleep -Seconds 5
+          Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+          Start-Sleep -Seconds 3
+
+      - name: Collect INI, registry, appdata
+        shell: pwsh
+        run: |
+          $roots = @("C:\CwSkimmer", "$env:APPDATA\Afreet", "$env:LOCALAPPDATA\Afreet", "$env:LOCALAPPDATA\VirtualStore")
+          foreach ($r in $roots) {
+            if (Test-Path $r) {
+              Get-ChildItem -Path $r -Recurse -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName } | Out-File -Append probe-out\tree.txt
+              Get-ChildItem -Path $r -Recurse -Include *.ini -ErrorAction SilentlyContinue | ForEach-Object {
+                Copy-Item $_.FullName ("probe-out\" + $_.Name) -Force
+                "INI: " + $_.FullName | Out-File -Append probe-out\ini-paths.txt
+              }
+            }
+          }
+          reg export "HKCU\Software\Afreet" probe-out\afreet-reg.txt /y 2>&1 | Out-String | Tee-Object probe-out\reg-export-log.txt
+          Get-ChildItem -Recurse probe-out | Select-Object FullName, Length
+
+      - name: Upload probe artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: probe-out
+          path: probe-out
+
+      - name: Commit probe results
+        shell: pwsh
+        run: |
+          git config user.name "cwskimmer-probe"
+          git config user.email "probe@users.noreply.github.com"
+          git add probe-out
+          git commit -m "probe results run ${{ github.run_number }}"
+          git push
